@@ -2,22 +2,21 @@ import requests
 from converters import CurrencyConverter
 
 class UsdRubConverter(CurrencyConverter):
-    def __init__(self):
-        self.rates = self.get_rates()
+    def __init__(self, currency="RUB"):
+        self.currency = currency
+        self.rates = self.get_rates() or {}
 
     def get_rates(self):
-        response = requests.get("https://api.exchangerate-api.com/v4/latest/USD")
-        data = response.json()
-        return data['rates']
-    
-    def convert_usd_to_eur(self, amount):
-        print('This is not USD to EUR converter')
+        try:
+            response = requests.get("https://api.exchangerate-api.com/v4/latest/USD", timeout=5)
+            response.raise_for_status()
+            return response.json()['rates']
+        except (requests.RequestException, KeyError):
+            print("Error fetching rates")
+            return {}
 
-    def convert_usd_to_gbp(self, amount):
-        print('This is not USD to GBP converter')
-
-    def convert_usd_to_rub(self, amount):
-        return amount * self.rates['RUB']
-
-    def convert_usd_to_cny(self, amount):
-        print('This is not USD to CNY converter')
+    def convert(self, amount):
+        if not self.rates or self.currency not in self.rates:
+            print(f"Rate for {self.currency} not available")
+            return None
+        return amount * self.rates[self.currency]
